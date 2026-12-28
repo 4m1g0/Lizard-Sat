@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>web-sat</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='7' fill='%234cc2ff'/><ellipse cx='16' cy='16' rx='14' ry='5' fill='none' stroke='%23ffb84d' stroke-width='2' transform='rotate(-30 16 16)'/></svg>"
+    />
+    <link rel="stylesheet" href="static/app.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <button id="leftBtn" class="icon" data-i18n-title="Show or hide the list of satellites" aria-pressed="true">☰</button>
+      <div class="brand">web-sat</div>
+      <button id="stationBtn" class="btn" data-i18n-title="Observer station"></button>
+      <span id="status" class="muted" role="status"></span>
+      <div class="grow"></div>
+      <button id="words" class="btn" data-i18n-title="What do the words mean?">ⓘ</button>
+      <button id="sourcesBtn" class="btn" data-i18n="Sources"></button>
+      <button id="settingsBtn" class="btn" data-i18n="Settings"></button>
+      <button id="robot" class="icon" data-i18n-title="AI assistants (MCP)">🤖</button>
+      <button id="help" class="icon" data-i18n-title="Keyboard">?</button>
+      <button id="rightBtn" class="icon" data-i18n-title="Show or hide the panel" aria-pressed="true">◨</button>
+    </header>
+    <main>
+      <aside id="left" class="side">
+        <div class="pad">
+          <select id="follow" data-i18n-title="What is followed"></select>
+          <div class="row">
+            <input
+              id="search"
+              type="search"
+              class="grow"
+              data-i18n-ph="Search name or number ( / )"
+              data-i18n-title="Search satellites"
+              autocomplete="off"
+            />
+            <button id="sort" class="btn sq" aria-pressed="false" data-i18n-title="Sort by elevation now">↕ el</button>
+          </div>
+          <div id="count" class="muted small"></div>
+        </div>
+        <div id="list" class="list" role="listbox" tabindex="0" data-i18n-title="Satellites"><div id="rows"></div></div>
+      </aside>
+      <section id="center">
+        <iframe id="globe" title="Globe"></iframe>
+        <div class="gtools">
+          <div class="seg" id="cams" role="group" data-i18n-title="Camera">
+            <button data-cam="home" data-i18n="Home"></button><button data-cam="free" data-i18n="Free"></button
+            ><button data-cam="follow" data-i18n="Follow"></button> <button data-cam="station" data-i18n="Station"></button
+            ><button data-cam="sky" data-i18n="From the station"></button>
+          </div>
+          <div class="seg" id="modes" role="group" data-i18n-title="Projection">
+            <button data-mode="3D">3D</button><button data-mode="2D">2D</button><button data-mode="COLUMBUS">2.5D</button>
+          </div>
+          <select id="imagery" data-i18n-title="Map"></select>
+          <button id="layersBtn" class="btn" aria-expanded="false" data-i18n="Layers"></button>
+          <div id="layers" class="pop" hidden></div>
+        </div>
+        <div id="hud" class="hud" hidden></div>
+        <div id="notice" class="notice" role="status" hidden></div>
+        <div id="note" class="note" role="status" hidden>
+          <span id="noteText" class="grow"></span><button id="noteClose" class="icon" data-i18n-title="Close the caption">✕</button>
+        </div>
+      </section>
+      <aside id="right" class="side">
+        <nav class="ptabs" role="tablist">
+          <button role="tab" data-tab="passes" data-i18n="Passes"></button><button role="tab" data-tab="satellites" data-i18n="Satellite"></button>
+          <button role="tab" data-tab="sky" data-i18n="Sky"></button>
+        </nav>
+        <div id="tab-passes" class="tabbody" role="tabpanel"></div>
+        <div id="tab-satellites" class="tabbody" role="tabpanel" hidden></div>
+        <div id="tab-sky" class="tabbody" role="tabpanel" hidden></div>
+      </aside>
+    </main>
+    <footer>
+      <div id="timeline">
+        <div class="tlhead">
+          <button id="tlToggle" class="icon" aria-expanded="true" data-i18n-title="Show or hide the timeline">▾</button>
+          <span data-i18n="Next passes"></span>
+          <select id="tlSpan" data-i18n-title="Hours of the timeline">
+            <option value="3">3 h</option>
+            <option value="6" selected>6 h</option>
+            <option value="12">12 h</option>
+            <option value="24">24 h</option>
+          </select>
+          <span id="tlInfo" class="muted small"></span>
+        </div>
+        <div id="tlBody">
+          <canvas id="tlCanvas" data-i18n-title="Passes of the next hours; the list is in the Passes tab"></canvas>
+          <div id="tlTip" class="tip" hidden></div>
+        </div>
+      </div>
+      <div class="timebar" role="toolbar" data-i18n-title="Time">
+        <button id="clock" class="clockbtn" data-i18n-title="Change between UTC and local time">
+          <b id="clockTime"></b><span id="clockDate" class="small muted"></span>
+        </button>
+        <button id="live" class="btn live" aria-pressed="true">LIVE</button>
+        <button data-step="-60" class="btn sq" data-i18n-title="Back 1 minute">−1m</button>
+        <button data-step="-10" class="btn sq" data-i18n-title="Back 10 seconds">−10s</button>
+        <button id="reverse" class="btn sq" aria-pressed="false" data-i18n-title="Run backwards">◀</button>
+        <button id="play" class="btn sq" data-i18n-title="Play or pause (Space)">⏸</button>
+        <button data-step="10" class="btn sq" data-i18n-title="Forward 10 seconds">+10s</button>
+        <button data-step="60" class="btn sq" data-i18n-title="Forward 1 minute">+1m</button>
+        <select id="speed" data-i18n-title="Speed"></select>
+        <input id="slider" type="range" min="-43200" max="43200" step="10" data-i18n-title="Time, 12 hours around" />
+        <span id="offset" class="small muted"></span>
+        <input id="when" type="datetime-local" step="1" data-i18n-title="Go to date and time" />
+      </div>
+    </footer>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="offline" class="offline" role="alert" hidden data-i18n="The connection to web-sat was lost. Trying again…"></div>
+    <div id="drop" class="drop" hidden data-i18n="Drop a file with TLE or OMM elements to add it as a source"></div>
+    <script type="module" src="static/app.js"></script>
+  </body>
+</html>

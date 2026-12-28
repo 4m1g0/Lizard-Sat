@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# fetched by tools/fetch_globe.sh
+websat/static/globe/lib/
