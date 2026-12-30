@@ -2,21 +2,25 @@
 import {h, api, act, toast, copy, dialog, fmtTime} from './util.js';
 import {t, language, setLanguage} from './i18n.js';
 import {locator, fromLocator} from './orbit.js';
+import {choosePlace} from './place.js';
 
-export function settingsDialog(app) {
+/** `draft`: a form of a station that was being filled in, {edit, values}. */
+export function settingsDialog(app, draft = null) {
+  if (!draft) app.placing?.cancel(); // it comes back here with its form
   if (document.querySelector('dialog')) return;
   const body = h('div');
   const d = dialog(t('Settings'), body);
   app.view.set({panel: 'settings'});
   d.addEventListener('close', () => app.view.set({panel: app.tab}));
-  let edit = app.settings.station;
+  let edit = draft?.edit ?? app.settings.station;
   const save = async patch => {
     if (await app.saveSettings(patch)) render();
   };
 
   function stationForm() {
     const s = app.settings,
-      st = edit < s.stations.length ? s.stations[edit] : {name: '', lat: '', lon: '', alt_m: 0};
+      st = draft?.values ?? (edit < s.stations.length ? s.stations[edit] : {name: '', lat: '', lon: '', alt_m: 0});
+    draft = null;
     const input = (name, label, props) => [h('label', {}, t(label)), h('input', {name, step: 'any', value: st[name] ?? '', ...props})];
     const form = h(
       'form',
@@ -35,7 +39,7 @@ export function settingsDialog(app) {
       input('lon', 'Longitude (°, east +)', {type: 'number', min: -180, max: 180, required: true}),
       input('alt_m', 'Altitude (m)', {type: 'number', required: true}),
       h('label', {}, t('Locator')),
-      h('input', {name: 'locator', placeholder: 'IN80dk', value: st.name ? locator(st.lat, st.lon) : ''}),
+      h('input', {name: 'locator', placeholder: 'IN80dk', value: st.lat !== '' && st.lon !== '' ? locator(+st.lat, +st.lon) : ''}),
       h(
         'div',
         {class: 'row'},
@@ -57,6 +61,7 @@ export function settingsDialog(app) {
           },
           `⌖ ${t('Use my position')}`,
         ),
+        h('button', {class: 'btn', type: 'button', onclick: onMap}, `🗺 ${t('Choose on the map')}`),
       ),
     );
     const fill = (lat, lon) => {
@@ -64,6 +69,19 @@ export function settingsDialog(app) {
       form.elements.lon.value = lon.toFixed(4);
       form.elements.locator.value = locator(lat, lon);
     };
+    function onMap() {
+      const values = Object.fromEntries(new FormData(form)),
+        {lat, lon} = values,
+        valid = lat !== '' && lon !== '' && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+      const index = edit;
+      const back = p => {
+        if (p) Object.assign(values, {lat: p.lat.toFixed(4), lon: p.lon.toFixed(4), name: values.name || t('My station')});
+        settingsDialog(app, {edit: index, values});
+      };
+      // The dialog leaves the page a moment after close(), and there can only be one.
+      d.addEventListener('close', () => choosePlace(app, valid ? {lat: +lat, lon: +lon} : null, back));
+      d.close();
+    }
     form.elements.locator.onchange = e => {
       const p = fromLocator(e.target.value);
       if (p) fill(p.lat, p.lon);

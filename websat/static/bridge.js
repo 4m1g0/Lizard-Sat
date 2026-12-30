@@ -26,6 +26,7 @@ export class Globe {
 
   message(m) {
     if (m.type === 'pick') this.on.pick(m.id);
+    else if (m.type === 'place') this.on.place(m.lat, m.lon);
     else if (m.type === 'camera') this.on.camera(m.kind);
     else if (m.type === 'error') this.on.error(m.message);
   }

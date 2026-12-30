@@ -338,6 +338,23 @@ main {
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+.placing {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 22px;
+  width: min(520px, calc(100% - 24px));
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #0f2a3af2;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+}
+#center:has(.placing) :is(.welcome, .hud, .note) {
+  display: none;
+}
 .notice {
   position: absolute;
   left: 50%;

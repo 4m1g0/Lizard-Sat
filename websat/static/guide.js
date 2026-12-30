@@ -2,6 +2,7 @@
 import {$, h, put, act, toast, dialog, fmtTime, fmtMHz} from './util.js';
 import {t} from './i18n.js';
 import {look, downlinkAt, fromLocator} from './orbit.js';
+import {choosePlace} from './place.js';
 
 const WORTH = 10;                              // degrees: below, houses and hills hide it
 const STALE_DAYS = 10;
@@ -199,6 +200,20 @@ export function welcome(app) {
             ),
         },
         `⌖ ${t('Use my position')}`,
+      ),
+      h(
+        'button',
+        {
+          class: 'btn',
+          onclick: () => {
+            box.hidden = true;
+            choosePlace(app, null, p => {
+              box.hidden = false;
+              if (p) place(p.lat, p.lon, 0);
+            });
+          },
+        },
+        `🗺 ${t('Choose on the map')}`,
       ),
       h('button', {class: 'btn', onclick: () => (typed.hidden = false)}, t('Type it')),
       typed,

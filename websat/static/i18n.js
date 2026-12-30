@@ -226,6 +226,10 @@ const ES = {
   'My station': 'Mi estación',
   'The browser did not give the position': 'El navegador no ha dado la posición',
   'Use my position': 'Usar mi posición',
+  'Choose on the map': 'Elegir en el mapa',
+  'Use this place': 'Usar este sitio',
+  'Click on the map where the station is. Zoom in to be more exact; the “Streets” map has more detail.':
+    'Pulsa en el mapa donde está la estación. Acércate para afinar más; el mapa «Calles» tiene más detalle.',
   'That is not a locator': 'Eso no es un localizador',
   'Stations': 'Estaciones',
   'Active': 'Activa',

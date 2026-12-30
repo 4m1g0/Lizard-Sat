@@ -230,6 +230,40 @@ try {
   await page.locator('dialog').getByRole('button', {name: 'Guardar estación'}).click();
   check('station saved', await until(async () => (await api('state')).settings.station_chosen));
   await shot(page, 'settings-1440');
+  // A new station, by clicking on the globe; what was written in the form is kept.
+  await page.locator('dialog').getByRole('button', {name: 'Nueva estación'}).click();
+  await page.locator('dialog input[name="alt_m"]').fill('123');
+  await page.locator('dialog').getByRole('button', {name: 'Elegir en el mapa'}).click();
+  check('nothing to use before the click', await page.getByRole('button', {name: 'Usar este sitio'}).isDisabled());
+  await page.locator('#cams [data-cam="station"]').click();
+  await sleep(1500);
+  const map = await page.locator('#globe').boundingBox();
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  check('the click gives a place', await until(async () => await page.getByRole('button', {name: 'Usar este sitio'}).isEnabled()));
+  await shot(page, 'placing-1440');
+  await page.getByRole('button', {name: 'Usar este sitio'}).click();
+  const field = name => page.locator(`dialog input[name="${name}"]`).inputValue();
+  // The camera is over the active station, JN11bk.
+  check('the place is in the form', Math.abs(+(await field('lat')) - 41.4375) < 0.2 && Math.abs(+(await field('lon')) - 2.125) < 0.2, await field('lat'));
+  check('the rest of the form is kept', (await field('alt_m')) === '123' && (await field('locator')).startsWith('JN'));
+  await page.locator('dialog').getByRole('button', {name: 'Elegir en el mapa'}).click();
+  await page.locator('#placing').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor();
+  await sleep(500); // the same key must not close it
+  check('Escape goes back to the form', (await field('alt_m')) === '123');
+  await page.locator('dialog').getByRole('button', {name: 'Guardar estación'}).click();
+  check('station of the map saved', await until(async () => (await api('state')).settings.stations.length === 2));
+  await page.locator('dialog').getByRole('button', {name: 'Borrar'}).last().click();
+  check('and deleted', await until(async () => (await api('state')).settings.stations.length === 1));
+  await page.keyboard.press('Escape');
+  // The same from the first steps, which are still open.
+  await page.locator('#welcome').getByRole('button', {name: 'Elegir en el mapa'}).click();
+  check('the first steps leave the map free', await page.locator('#welcome').isHidden());
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  await page.getByRole('button', {name: 'Usar este sitio'}).click();
+  check('place of the first steps saved', await until(async () => Math.abs((await api('state')).settings.stations[0].lat - 41.4375) < 0.2));
+  await page.locator('#welcome').getByRole('button', {name: 'Saltar'}).click();
   await page.keyboard.press('Escape');
   await page.locator('#robot').click();
   check('mcp command', /claude mcp add web-sat -- .*websat.* mcp/.test(await page.locator('dialog pre').textContent()));

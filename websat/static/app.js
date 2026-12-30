@@ -42,6 +42,7 @@ class App {
     this.globe = new Globe({
       ready: () => this.syncGlobe(true),
       pick: id => this.select(id),
+      place: (lat, lon) => this.placing?.at(lat, lon),
       error: msg => toast(`${t('Globe')}: ${msg}`),
       camera: kind => {
         if (this.view.view.camera !== kind) this.view.set({camera: kind});
@@ -423,6 +424,10 @@ class App {
       typing = el.matches?.('input:not([type=range]):not([type=checkbox]), textarea, select');
     if (e.key === 'Escape') {
       if (!$('layers').hidden) $('layers').hidden = true;
+      else if (this.placing) {
+        e.preventDefault(); // or the same key closes the form that this opens
+        this.placing.cancel();
+      }
       else if (typing) el.blur();
       else if (this.passes.detail) this.passes.back();
       else if (this.view.view.note) this.view.set({note: null});
