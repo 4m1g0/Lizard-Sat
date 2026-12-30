@@ -1,11 +1,11 @@
-# Using web-sat from an assistant (MCP)
+# Using Lizard Sat from an assistant (MCP)
 
 With the MCP server an assistant such as Claude Code can say when and where a satellite can be worked, what
 to tune, and show it on the globe of the page.
 
 ## Setting it up
 
-web-sat must be running (`websat`). Then, once:
+Lizard Sat must be running (`websat`). Then, once:
 
 ```bash
 claude mcp add --scope user websat -- /path/to/web-sat/.venv/bin/websat mcp
@@ -14,8 +14,8 @@ claude mcp add --scope user websat -- /path/to/web-sat/.venv/bin/websat mcp
 Assistants that speak MCP over HTTP can use `http://localhost:8070/mcp` directly. `GET /api/mcp` gives the command with the right path for your
 installation and the last calls.
 
-If web-sat runs elsewhere or on another port: `websat mcp --url http://host:port --token <token>`, or the variables `WEBSAT_URL` and `WEBSAT_TOKEN`.
-The token is only needed when web-sat was started with `--host`. The use by assistants can be switched off in the settings.
+If Lizard Sat runs elsewhere or on another port: `websat mcp --url http://host:port --token <token>`, or the variables `WEBSAT_URL` and `WEBSAT_TOKEN`.
+The token is only needed when Lizard Sat was started with `--host`. The use by assistants can be switched off in the settings.
 
 ## What you can ask
 

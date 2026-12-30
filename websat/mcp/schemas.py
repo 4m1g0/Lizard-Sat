@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..view import CAMERAS, PANELS
 
-INSTRUCTIONS = """web-sat is a satellite tracker running on this computer: orbits (SGP4 from TLE/OMM elements), passes over ground stations, \
+INSTRUCTIONS = """Lizard Sat is a satellite tracker running on this computer: orbits (SGP4 from TLE/OMM elements), passes over ground stations, \
 Doppler and a 3D globe in a web page. \
 Use it to answer questions about where satellites are and when they can be worked, and to show it on the page.
 

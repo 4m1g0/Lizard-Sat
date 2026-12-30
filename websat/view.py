@@ -204,7 +204,7 @@ class Pages:
         """PNG of the globe of the page that was used last. LookupError if no page is open; TimeoutError if it does
         not answer (tab in the background)."""
         if not self._pages:
-            raise LookupError("no page of web-sat is open")
+            raise LookupError("no page of Lizard Sat is open")
         page = max(self._pages, key=lambda p: p.used)
         n, future = next(self._ids), asyncio.get_running_loop().create_future()
         self._shots[n] = (page, future)

@@ -48,8 +48,8 @@ def lock(folder: Path, address: str):
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="websat", description="Satellite tracker in the browser, with a 3D globe and pass predictions.")
     p.add_argument("command", nargs="?", choices=["serve", "mcp"], default="serve",
-                   help="mcp: MCP server over stdin/stdout for AI assistants, which uses the web-sat that is running")
-    p.add_argument("--url", default=os.environ.get("WEBSAT_URL", "http://127.0.0.1:8070"), help="for mcp: where web-sat is running")
+                   help="mcp: MCP server over stdin/stdout for AI assistants, which uses the Lizard Sat that is running")
+    p.add_argument("--url", default=os.environ.get("WEBSAT_URL", "http://127.0.0.1:8070"), help="for mcp: where Lizard Sat is running")
     p.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to use it from other computers (needs a token)")
     p.add_argument("--port", type=int, default=8070)
     p.add_argument("--token", default=os.environ.get("WEBSAT_TOKEN", ""), help="access token; generated if --host is not this computer")
@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> None:
     address = f"http://{here}:{a.port}{tail}"
     held, other = lock(a.folder or config_folder(), address)
     if held is None:
-        sys.exit(f"web-sat is already running{f': {other}' if other else ''}")
+        sys.exit(f"Lizard Sat is already running{f': {other}' if other else ''}")
     with held:
         with socket.socket(socket.AF_INET6 if ":" in a.host else socket.AF_INET) as s:
             s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -81,7 +81,7 @@ def main(argv: list[str] | None = None) -> None:
 
         from .server import App
         app = App(a.folder or config_folder(), a.token).build()
-        print(f"web-sat {__version__}: {address}", flush=True)
+        print(f"Lizard Sat {__version__}: {address}", flush=True)
         if a.host in ("0.0.0.0", "::"):
             print(f"from other computers: http://{socket.gethostname()}:{a.port}{tail}", flush=True)
         if not a.no_browser:

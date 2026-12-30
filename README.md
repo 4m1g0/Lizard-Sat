@@ -1,7 +1,7 @@
-# web-sat
+# Lizard Sat (web)
 
 Satellite tracker in the browser with a 3D globe, for people who listen to and operate satellites. It has an MCP server, so that an AI assistant can calculate passes and coordinates and
-show simulations on the page. Sister of [Android-sat](../Android-sat), with the same globe.
+show simulations on the page. Sister of [Lizard Sat for Android](../Android-sat), with the same globe.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e .
@@ -11,7 +11,7 @@ tools/sync_globe.sh                    # once: copies the globe page from ../And
 ```
 
 * **Elements**: CelesTrak by default (space stations, amateur, weather, FOSSA) and its other lists; any address with TLE or OMM (JSON, CSV, XML), updated alone; files; text; by hand; planned
-  orbits. The page always says how old they are. CelesTrak blocks who downloads a list more than once every 2 hours: web-sat does not do it.
+  orbits. The page always says how old they are. CelesTrak blocks who downloads a list more than once every 2 hours: Lizard Sat does not do it.
 * **Passes**: past and future, for the followed satellites (a list, a group, favourites): list, timeline, polar plot, elevation and Doppler, overlaps, windows shared with a second station,
   export to iCalendar and CSV.
 * **Time**: any moment at any speed, also backwards.
@@ -32,7 +32,7 @@ Then ask, for example: "show me tomorrow's best pass of FOSSASAT-2E22 over Madri
 
 ## Not included
 
-Control of rotators and radios (Android-sat has it), high precision ephemerides (SGP4: about 1 km at the epoch, and 1 to 3 km more each day in LEO).
+Control of rotators and radios (Lizard Sat for Android has it), high precision ephemerides (SGP4: about 1 km at the epoch, and 1 to 3 km more each day in LEO).
 
 ## Development
 

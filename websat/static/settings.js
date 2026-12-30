@@ -203,7 +203,7 @@ export async function robotDialog() {
           if (!(await act('mcp', 'POST', {enabled: e.target.checked}))) e.target.checked = !e.target.checked;
         },
       }),
-      t('Let assistants use web-sat (MCP server on)'),
+      t('Let assistants use Lizard Sat (MCP server on)'),
     ),
     h('p', {}, t('Register it in Claude Code with:')),
     h('pre', {}, command),

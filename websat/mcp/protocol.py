@@ -19,7 +19,7 @@ try:
     VERSION = _pkg_version("web-sat")
 except PackageNotFoundError:
     VERSION = "0"
-SERVER_INFO = {"name": "websat", "title": "web-sat", "version": VERSION}
+SERVER_INFO = {"name": "websat", "title": "Lizard Sat", "version": VERSION}
 
 
 class ToolError(Exception):

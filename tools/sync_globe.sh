@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the globe page of Android-sat to websat/static/globe/, so that both show exactly the same.
+# Copies the globe page of Lizard Sat for Android to websat/static/globe/, so that both show exactly the same.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

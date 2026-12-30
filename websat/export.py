@@ -40,7 +40,7 @@ def _fold(line: str) -> str:
 def ics(passes: list[Pass], station: Station, alarm_minutes: int = 5) -> str:
     """One event for each pass, with an alarm before it (0: none)."""
     stamp = _ics_time(time.time() * 1000)
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//web-sat//Passes//EN", "CALSCALE:GREGORIAN"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lizard Sat//Passes//EN", "CALSCALE:GREGORIAN"]
     for p in passes:
         summary = _escape(f"{p.name} pass, max {round(p.max_el)}°")
         description = (f"AOS azimuth {round(p.aos_az) % 360}° {compass(p.aos_az)}\n"

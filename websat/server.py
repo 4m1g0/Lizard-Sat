@@ -50,7 +50,7 @@ def error(status: int, text: str) -> web.Response:
 
 
 def color(sat_id: int) -> str:
-    """The same as in Android-sat."""
+    """The same as in Lizard Sat for Android."""
     r, g, b = colorsys.hls_to_rgb((sat_id * 137.508) % 360 / 360, 0.68, 0.75)
     return f"#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}"
 
@@ -428,7 +428,7 @@ class App:
         if self.token:
             given = req.query.get("token") or req.cookies.get("websat") or req.headers.get("Authorization", "").removeprefix("Bearer ")
             if not hmac.compare_digest(given.encode(), self.token.encode()):
-                return web.HTTPUnauthorized(text="Open the address that web-sat printed when it started: it includes the access token.")
+                return web.HTTPUnauthorized(text="Open the address that Lizard Sat printed when it started: it includes the access token.")
         elif host not in LOCAL:                 # another name for this computer: a page on the internet could use it
             return web.HTTPForbidden(text="unknown host name")
         return None
@@ -451,7 +451,7 @@ class App:
             res = error(400, f"missing {e}" if isinstance(e, KeyError) else str(e))
         except Exception:
             log.exception("%s %s", req.method, req.path)
-            res = error(500, "web-sat failed to do that; see its log")
+            res = error(500, "Lizard Sat failed to do that; see its log")
         if self.token and "token" in req.query and not res.prepared:
             res.set_cookie("websat", self.token, httponly=True, samesite="Strict", max_age=30 * 86400)
         return res

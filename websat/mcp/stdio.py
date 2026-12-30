@@ -1,6 +1,6 @@
 """``websat mcp``: MCP over stdin/stdout for assistants that start their servers as a command.
 
-The protocol is answered here, so the tools are listed even while web-sat is not running; each call goes to the ``/mcp`` endpoint of
+The protocol is answered here, so the tools are listed even while Lizard Sat is not running; each call goes to the ``/mcp`` endpoint of
 the running server, which has the analyzer.
 """
 from __future__ import annotations
@@ -39,11 +39,11 @@ class Remote:
                     raise ToolError(self._refused(r.status, (await r.text())[:300]))
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as e:
             if isinstance(e, aiohttp.ClientConnectorError):
-                raise ToolError(f"web-sat is not running at {self.url}. Start it with `websat` "
+                raise ToolError(f"Lizard Sat is not running at {self.url}. Start it with `websat` "
                                 "and call again.") from None
-            raise ToolError(f"the connection to web-sat at {self.url} failed: {e or type(e).__name__}") from None
+            raise ToolError(f"the connection to Lizard Sat at {self.url} failed: {e or type(e).__name__}") from None
         if not answer or "result" not in answer:
-            raise ToolError("web-sat refused the call: " + str(((answer or {}).get("error") or {}).get("message", "no answer")))
+            raise ToolError("Lizard Sat refused the call: " + str(((answer or {}).get("error") or {}).get("message", "no answer")))
         result = answer["result"]
         if result.get("isError"):
             raise ToolError("\n".join(c.get("text", "") for c in result["content"]))
@@ -51,10 +51,10 @@ class Remote:
 
     def _refused(self, status: int, said: str) -> str:
         if status == 401:
-            return f"web-sat at {self.url} asks for its access token: give it in the WEBSAT_TOKEN environment variable of this MCP server."
+            return f"Lizard Sat at {self.url} asks for its access token: give it in the WEBSAT_TOKEN environment variable of this MCP server."
         if status in (404, 405):
-            return f"the program at {self.url} has no MCP endpoint: it is an older web-sat (restart it after updating) or something else."
-        return f"web-sat answered {status}: {said}"
+            return f"the program at {self.url} has no MCP endpoint: it is an older Lizard Sat (restart it after updating) or something else."
+        return f"Lizard Sat answered {status}: {said}"
 
     @staticmethod
     async def _events(r, progress) -> dict | None:

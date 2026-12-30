@@ -1,6 +1,6 @@
-# web-sat: contracts
+# Lizard Sat: contracts
 
-Sister of Android-sat (`../Android-sat`), with the same globe page. Python >= 3.10 + aiohttp + numpy + sgp4 server, plain JavaScript page (no framework, no build).
+Sister of Lizard Sat for Android (`../Android-sat`), with the same globe page. Python >= 3.10 + aiohttp + numpy + sgp4 server, plain JavaScript page (no framework, no build).
 Conventions everywhere: times are Unix **milliseconds** UTC (ISO 8601 accepted at the MCP and REST borders), km, km/s, degrees, Hz. Azimuth clockwise from north.
 
 ## Modules
@@ -16,7 +16,7 @@ Conventions everywhere: times are Unix **milliseconds** UTC (ISO 8601 accepted a
 | `view.py` | `View`: what the page shows (time, satellite, camera...), shared by every page that is open and by the assistant |
 | `server.py`, `cli.py` | aiohttp, REST, WebSocket, token as in web-logic, port 8070 |
 | `mcp/` | `protocol.py`, `stdio.py`, `http.py` (from web-logic), `schemas.py`, `tools.py` |
-| `static/` | `index.html`, `app.css`, `app.js` and modules; `globe/` is the page of Android-sat, identical |
+| `static/` | `index.html`, `app.css`, `app.js` and modules; `globe/` is the page of Lizard Sat for Android, identical |
 
 ## REST (`/api/...`, JSON; errors `{"error": text}` with 4xx)
 

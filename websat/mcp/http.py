@@ -38,7 +38,7 @@ class Endpoint:
 
     async def post(self, request: web.Request):
         if not self.app.store.settings.mcp:
-            raise web.HTTPForbidden(text="the use by assistants is switched off in the settings of web-sat")
+            raise web.HTTPForbidden(text="the use by assistants is switched off in the settings of Lizard Sat")
         if request.content_type != "application/json":
             raise web.HTTPUnsupportedMediaType(text="application/json expected")
         try:

@@ -12,7 +12,7 @@ from yarl import URL
 
 MAX_BYTES = 30 * 1024 * 1024
 MAX_REDIRECTS = 5
-USER_AGENT = "web-sat/0.1"
+USER_AGENT = "LizardSat-web/0.1"
 CONNECT_TIMEOUT = 20
 READ_TIMEOUT = 60
 REFUSED = "Refused: the address leads to this computer or the local network"
