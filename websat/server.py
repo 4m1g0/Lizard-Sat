@@ -460,6 +460,9 @@ class App:
     async def h_index(self, _req) -> web.StreamResponse:
         return self.file("index.html")
 
+    async def h_favicon(self, _req) -> web.StreamResponse:       # browsers without SVG icons ask for this one
+        return self.file("favicon.ico")
+
     async def h_static(self, req) -> web.StreamResponse:
         return self.file(req.match_info["f"])
 
@@ -491,6 +494,7 @@ class App:
         app.on_response_prepare.append(headers)
         r = app.router
         r.add_get("/", self.h_index)
+        r.add_get("/favicon.ico", self.h_favicon)
         r.add_get("/static/{f:.*}", self.h_static)
         r.add_get("/ws", self.h_ws)
         r.add_get("/api/state", self.h_state)

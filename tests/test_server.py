@@ -279,6 +279,20 @@ def test_static_files_and_headers(tmp_path, monkeypatch):
     run(tmp_path / "data", body, follow=False)
 
 
+def test_pages_have_the_name_and_the_icon(tmp_path):
+    async def body(app, client):
+        for page, icon in (("/", "static/favicon.svg"), ("/static/globe/index.html", "../favicon.svg")):
+            async with client.get(page) as r:
+                html = await r.text()
+            assert "Lizard Sat</title>" in html and f'type="image/svg+xml" href="{icon}"' in html, page
+        for path, mime in (("/static/favicon.svg", "image/svg+xml"), ("/static/logo.svg", "image/svg+xml")):
+            async with client.get(path) as r:
+                assert r.status == 200 and r.content_type == mime, path
+        async with client.get("/favicon.ico") as r:
+            assert (await r.read())[:4] == b"\0\0\1\0"
+    run(tmp_path, body, follow=False)
+
+
 def test_only_one_server_in_a_folder(tmp_path):
     held, other = lock(tmp_path, "http://localhost:1234/?token=abc")
     assert held and other is None
