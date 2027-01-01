@@ -517,7 +517,7 @@ td:first-child {
   width: 100%;
   height: 110px;
   display: block;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .kv {
   display: grid;
@@ -873,4 +873,258 @@ a.btn.pri {
 }
 .terms dd {
   margin: 0 0 10px;
+}
+
+/* Only for phones: desktop shows the header buttons in line and has no sheets. */
+#tools {
+  display: contents;
+}
+#menuBtn,
+.sheethead {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  html,
+  body {
+    height: 100dvh;
+  }
+  .bar {
+    height: auto;
+    min-height: 44px;
+    gap: 4px;
+    padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  }
+  .brand {
+    display: none;
+  }
+  #stationBtn {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #status {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-height: 34px;
+    overflow: hidden;
+    font-size: 11.5px;
+  }
+  #menuBtn {
+    display: block;
+  }
+  #tools {
+    display: none;
+    position: fixed;
+    z-index: 25;
+    top: calc(46px + env(safe-area-inset-top));
+    right: 6px;
+    max-height: calc(100dvh - 56px);
+    overflow: auto;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 210px;
+    padding: 6px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  #tools.open {
+    display: flex;
+  }
+  #tools > button {
+    flex: none;
+    text-align: left;
+    padding: 8px 12px;
+  }
+  /* The words beside the signs, which alone say little in a menu. */
+  #words::after,
+  #robot::after,
+  #help::after {
+    content: ' ' attr(title);
+  }
+  main {
+    position: relative;
+  }
+  .side {
+    position: absolute;
+    z-index: 8;
+    top: 0;
+    bottom: 0;
+    box-shadow: 0 0 24px #000c;
+  }
+  #left {
+    left: 0;
+    width: min(340px, 88vw);
+  }
+  #right {
+    right: 0;
+    width: min(420px, 100%);
+  }
+  .sheethead {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 0 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .gtools {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 6px;
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+  .gtools > * {
+    flex: none;
+  }
+  .pop {
+    position: fixed;
+    top: calc(100px + env(safe-area-inset-top));
+    right: 6px;
+    max-height: 55dvh;
+    overflow: auto;
+  }
+  .notice {
+    top: 54px;
+    max-width: 94%;
+    white-space: normal;
+  }
+  .note {
+    max-width: 94%;
+    max-height: 45%;
+    overflow: auto;
+  }
+  .welcome {
+    max-height: calc(100% - 12px);
+  }
+  footer {
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #tlBody {
+    height: min(132px, 22dvh);
+  }
+  .timebar {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .clockbtn {
+    min-width: 86px;
+  }
+  .timebar #slider {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  #when {
+    order: 2;
+    flex: 1;
+  }
+  #offset {
+    order: 2;
+  }
+  dialog {
+    width: calc(100vw - 12px);
+    max-width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+  .dbody {
+    padding: 10px;
+    overscroll-behavior: contain;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  .form {
+    grid-template-columns: 1fr;
+  }
+  .form > .row,
+  .form > .wide {
+    grid-column: 1;
+  }
+  .dbody table {
+    display: block;
+    overflow-x: auto;
+  }
+  .dbody .row > select {
+    flex: 1 1 100%;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .toasts {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+  }
+}
+/* Lying down there is little height: the time bar is one strip that scrolls. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .timebar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .timebar > * {
+    flex: none;
+  }
+  .timebar #slider {
+    order: 0;
+    flex: 0 0 240px;
+  }
+  #when {
+    order: 0;
+    flex: none;
+  }
+  #offset {
+    order: 0;
+  }
+  #tlBody {
+    height: 84px;
+  }
+}
+@media (pointer: coarse) {
+  button,
+  .btn,
+  select,
+  input:not([type='checkbox']):not([type='radio']),
+  summary {
+    min-height: 40px;
+  }
+  summary {
+    padding: 9px 0;
+  }
+  a.btn,
+  label.btn,
+  summary.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon,
+  .btn.sq,
+  .seg button,
+  .star {
+    min-width: 40px;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 20px;
+    height: 20px;
+  }
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 40px;
+  }
+  .sat {
+    height: 40px;
+  }
 }

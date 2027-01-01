@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-android="${ANDROID_SAT:-$root/../Android-sat}"
+android="${ANDROID_SAT:-$root/../Lizard-Sat-Android}"
 src="$android/app/src/main/assets/globe"
 dst="$root/websat/static/globe"
 

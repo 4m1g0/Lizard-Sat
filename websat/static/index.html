@@ -2,10 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Lizard Sat</title>
     <link rel="icon" type="image/svg+xml" href="static/favicon.svg" />
     <link rel="stylesheet" href="static/app.css" />
+    <link rel="stylesheet" href="static/extra.css" />
   </head>
   <body>
     <header class="bar">
@@ -15,15 +16,19 @@
       <button id="stationBtn" class="btn" data-i18n-title="Observer station"></button>
       <span id="status" class="muted" role="status"></span>
       <div class="grow"></div>
+      <div id="tools">
       <button id="words" class="btn" data-i18n-title="What do the words mean?">ⓘ</button>
       <button id="sourcesBtn" class="btn" data-i18n="Sources"></button>
       <button id="settingsBtn" class="btn" data-i18n="Settings"></button>
       <button id="robot" class="icon" data-i18n-title="AI assistants (MCP)">🤖</button>
       <button id="help" class="icon" data-i18n-title="Keyboard">?</button>
+      </div>
+      <button id="menuBtn" class="icon" data-i18n-title="More" aria-expanded="false">⋮</button>
       <button id="rightBtn" class="icon" data-i18n-title="Show or hide the panel" aria-pressed="true">◨</button>
     </header>
     <main>
       <aside id="left" class="side">
+        <div class="sheethead"><b data-i18n="Satellites"></b><button class="icon sheetclose" data-side="left" data-i18n-title="Close">✕</button></div>
         <div class="pad">
           <select id="follow" data-i18n-title="What is followed"></select>
           <div class="row">
@@ -63,6 +68,7 @@
         </div>
       </section>
       <aside id="right" class="side">
+        <div class="sheethead"><b data-i18n="Panel"></b><button class="icon sheetclose" data-side="right" data-i18n-title="Close">✕</button></div>
         <nav class="ptabs" role="tablist">
           <button role="tab" data-tab="passes" data-i18n="Passes"></button><button role="tab" data-tab="satellites" data-i18n="Satellite"></button>
           <button role="tab" data-tab="sky" data-i18n="Sky"></button>
@@ -95,12 +101,16 @@
           <b id="clockTime"></b><span id="clockDate" class="small muted"></span>
         </button>
         <button id="live" class="btn live" aria-pressed="true">LIVE</button>
+        <button data-orbit="-1" class="btn sq" data-i18n-title="Back one orbit of the selected satellite">−orb</button>
+        <button data-step="-600" class="btn sq" data-i18n-title="Back 10 minutes">−10m</button>
         <button data-step="-60" class="btn sq" data-i18n-title="Back 1 minute">−1m</button>
         <button data-step="-10" class="btn sq" data-i18n-title="Back 10 seconds">−10s</button>
         <button id="reverse" class="btn sq" aria-pressed="false" data-i18n-title="Run backwards">◀</button>
         <button id="play" class="btn sq" data-i18n-title="Play or pause (Space)">⏸</button>
         <button data-step="10" class="btn sq" data-i18n-title="Forward 10 seconds">+10s</button>
         <button data-step="60" class="btn sq" data-i18n-title="Forward 1 minute">+1m</button>
+        <button data-step="600" class="btn sq" data-i18n-title="Forward 10 minutes">+10m</button>
+        <button data-orbit="1" class="btn sq" data-i18n-title="Forward one orbit of the selected satellite">+orb</button>
         <select id="speed" data-i18n-title="Speed"></select>
         <input id="slider" type="range" min="-43200" max="43200" step="10" data-i18n-title="Time, 12 hours around" />
         <span id="offset" class="small muted"></span>

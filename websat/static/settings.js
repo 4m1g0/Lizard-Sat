@@ -1,5 +1,5 @@
 // The dialogs of the stations and preferences, of the assistants and of the keyboard.
-import {h, api, act, toast, copy, dialog, fmtTime} from './util.js';
+import {h, api, act, toast, copy, dialog, fmtTime, keepAwake} from './util.js';
 import {t, language, setLanguage} from './i18n.js';
 import {locator, fromLocator} from './orbit.js';
 import {choosePlace} from './place.js';
@@ -187,6 +187,7 @@ export function settingsDialog(app, draft = null) {
         number('pass_hours', 'Hours of predictions', {min: 1, max: 720}),
         h('label', {}, t('Times in UTC')),
         h('input', {type: 'checkbox', checked: s.utc, onchange: e => save({utc: e.target.checked})}),
+        navigator.wakeLock ? [h('label', {}, t('Keep the screen on')), h('input', {type: 'checkbox', checked: localStorage.wsAwake === '1', onchange: e => keepAwake(e.target.checked)})] : [],
         h('label', {}, t('Language')),
         h(
           'select',
@@ -208,7 +209,7 @@ const quote = a => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replaceAll("'", "'\\'
 export async function robotDialog() {
   const m = await act('mcp');
   if (!m || document.querySelector('dialog')) return;
-  const command = `claude mcp add web-sat -- ${m.command.map(quote).join(' ')}`;
+  const command = `claude mcp add websat -- ${m.command.map(quote).join(' ')}`;
   dialog(
     `🤖 ${t('AI assistants (MCP)')}`,
     h(

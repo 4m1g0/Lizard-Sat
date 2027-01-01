@@ -4,6 +4,47 @@ import {t} from './i18n.js';
 
 let open = null; // {dialog, list, editing}
 
+const HOUR = 3600e3;
+
+const isCelestrak = url => {
+  try {
+    return /(^|\.)celestrak\.(org|com)\.?$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+};
+
+/** When the server downloads it by itself next (the rules of store.py), or null if it does not. */
+function nextUpdate(s) {
+  if (s.kind !== 'url' || !s.enabled || !s.update_hours) return null;
+  const hours = Math.max(s.update_hours, isCelestrak(s.url) ? 2 : 1);
+  return Math.max(s.fetched ? s.fetched + hours * HOUR : 0, s.error ? s.tried + HOUR / 6 : 0);
+}
+
+/** One download for each address, and none of Celestrak that was tried less than 2 hours ago: it blocks who repeats. */
+async function updateAll(app, button) {
+  const seen = new Set(),
+    due = [];
+  let skipped = 0;
+  for (const s of app.sources.filter(x => x.kind === 'url' && x.enabled)) {
+    if (seen.has(s.url) || (isCelestrak(s.url) && Date.now() - Math.max(s.fetched, s.tried) < 2 * HOUR)) skipped++;
+    else due.push(s);
+    seen.add(s.url);
+  }
+  button.disabled = true;
+  button.textContent = t('Updating…');
+  let done = 0;
+  const failed = [];
+  for (const s of due) {
+    const r = await act(`sources/${s.id}/update`, 'POST');
+    if (r && !r.reason) done++;
+    else if (r) failed.push(`${s.name}: ${r.reason}`);
+  }
+  toast(`${t('{n} updated, {m} not yet due', {n: done, m: skipped})}${failed.length ? ` · ${failed.join(' · ')}` : ''}`, !failed.length);
+  button.disabled = false;
+  button.textContent = t('Update all');
+}
+
 export async function uploadFile(app, file, replace) {
   const form = new FormData();
   form.append('file', file);
@@ -24,7 +65,8 @@ export function refreshSources(app) {
 export function sourcesDialog(app) {
   if (open) return;
   const list = h('div');
-  const d = dialog(t('Sources of elements'), list, adding(app));
+  const all = h('button', {class: 'btn sq', onclick: e => updateAll(app, e.currentTarget)}, t('Update all'));
+  const d = dialog(t('Sources of elements'), h('div', {class: 'row'}, all), list, adding(app));
   open = {dialog: d, list, editing: null};
   d.addEventListener('close', () => (open = null));
   app.view.set({panel: 'sources'});
@@ -42,6 +84,7 @@ function card(app, s) {
   const remote = s.kind === 'url';
   const patch = body => act(`sources/${s.id}`, 'PATCH', body);
   if (open.editing === s.id) return editForm(app, s);
+  const next = nextUpdate(s);
   return h(
     'div',
     {class: 'card'},
@@ -72,7 +115,8 @@ function card(app, s) {
           'div',
           {class: 'muted small'},
           (s.fetched ? `${t('Updated')} ${fmtDateTime(s.fetched)}` : t('Never downloaded')) +
-            ` · ${s.update_hours ? t('every {n} h', {n: s.update_hours}) : t('only by hand')}`,
+            ` · ${s.update_hours ? t('every {n} h', {n: s.update_hours}) : t('only by hand')}` +
+            (next == null ? '' : ` · ${t('next: {when}', {when: next > Date.now() ? fmtDateTime(next) : t('soon')})}`),
         )
       : null,
     s.error ? h('div', {class: 'bad small'}, `⚠ ${s.error}`) : null,
@@ -224,6 +268,31 @@ function adding(app) {
       ),
     ),
     section(
+      'By NORAD number',
+      h(
+        'form',
+        {
+          class: 'form',
+          onsubmit: submit(async v => {
+            const n = Number(v.norad),
+              url = `https://celestrak.org/NORAD/elements/gp.php?CATNR=${n}&FORMAT=json`,
+              key = `wsNorad${n}`;
+            // Also after its source was deleted: the same address is not asked for twice in 2 hours
+            if (app.sources.some(s => s.url === url) || Date.now() - (+localStorage[key] || 0) < 2 * HOUR) {
+              toast(t('That number was already asked for: update its source, or wait 2 hours'));
+              return false;
+            }
+            const r = await addUrl({name: `NORAD ${n}`, url, update_hours: v.keep ? 12 : 0});
+            if (r) localStorage[key] = Date.now();
+            return !!r;
+          }),
+        },
+        field('NORAD number', {name: 'norad', type: 'number', min: 1, max: 999999999, step: 1, required: true}),
+        h('label', {class: 'row wide'}, h('input', {type: 'checkbox', name: 'keep'}), t('Keep it updated (every 12 h)')),
+        go('Add'),
+      ),
+    ),
+    section(
       'From a file',
       h('p', {class: 'muted'}, t('TLE, or OMM in JSON, CSV or XML. You can also drop the file on the page.')),
       h('input', {
@@ -283,13 +352,25 @@ function adding(app) {
       h(
         'form',
         {class: 'form', onsubmit: submit(async v => !!(await act('manual', 'POST', {
-          design: {name: v.name, id: +v.id, perigee_km: +v.height, inclination: v.inclination, ltan_hours: v.ltan},
+          design: {
+            name: v.name,
+            id: +v.id,
+            perigee_km: +v.height,
+            apogee_km: v.apogee,
+            inclination: v.inclination,
+            raan: v.raan,
+            ltan_hours: v.raan === '' ? v.ltan : '',
+            arg_perigee: v.argp,
+          },
         })))},
         field('Name', {name: 'name', required: true, value: t('Planned satellite')}),
         field('Number', {name: 'id', type: 'number', min: 1, value: 99100}),
         field('Height (km)', {name: 'height', type: 'number', min: 160, max: 40000, value: 550, required: true}),
+        field('Apogee (km, empty: circular)', {name: 'apogee', type: 'number', min: 160, max: 400000}),
         field('Inclination (°, empty: sun-synchronous)', {name: 'inclination', type: 'number', min: 0, max: 180}),
         field('Local time of ascending node (h)', {name: 'ltan', type: 'number', min: 0, max: 24, value: 10.5}),
+        field('RAAN (°, instead of the local time)', {name: 'raan', type: 'number', min: 0, max: 360}),
+        field('Argument of perigee (°)', {name: 'argp', type: 'number', min: 0, max: 360, value: 0}),
         go('Add'),
       ),
     ),

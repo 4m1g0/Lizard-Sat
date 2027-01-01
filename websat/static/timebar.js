@@ -1,5 +1,5 @@
 // The time bar: clock, live, play, pause, speed, steps, slider and date.
-import {$, h, clamp, clock, fmtTime, fmtDate, toInput, fromInput, fmtSpan} from './util.js';
+import {$, h, clamp, clock, fmtTime, fmtDate, toInput, fromInput, fmtSpan, toast} from './util.js';
 import {t} from './i18n.js';
 
 const SPEEDS = [1, 2, 5, 10, 30, 60, 120, 300, 600, 1000];
@@ -24,6 +24,12 @@ export class TimeBar {
     $('play').onclick = () => this.toggle();
     $('reverse').onclick = () => this.run(!view.view.live && view.view.rate < 0 ? this.speed : -this.speed);
     for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => this.step(+b.dataset.step);
+    for (const b of document.querySelectorAll('[data-orbit]'))
+      b.onclick = () => {
+        const perDay = +app.sat(app.selected)?.omm?.MEAN_MOTION;
+        if (!perDay) return toast(t('Choose a satellite first'));
+        this.step((+b.dataset.orbit * 86400) / perDay);
+      };
     $('slider').oninput = e => {
       this.anchor ??= Date.now();
       this.go(this.anchor + e.target.value * 1000);

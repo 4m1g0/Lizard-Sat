@@ -356,7 +356,8 @@ class App:
         elif "design" in m:
             d = m["design"]
             found = [elements.design(str(d["name"]), int(d["id"]), float(d.get("epoch_ms") or time.time() * 1000), float(d["perigee_km"]),
-                                     *(None if d.get(k) in (None, "") else float(d[k]) for k in ("apogee_km", "inclination", "raan", "ltan_hours")))]
+                                     *(None if d.get(k) in (None, "") else float(d[k]) for k in ("apogee_km", "inclination", "raan", "ltan_hours")),
+                                     float(d.get("arg_perigee") or 0))]
         else:
             given = m["elements"]
             found = [make_elements(d) for d in (given if isinstance(given, list) else [given])]

@@ -1,10 +1,10 @@
 // The collapsible timeline of the passes of the next hours: a row for each satellite, coloured by maximum elevation.
-import {$, api, fmtTime, fmtSpan, HOUR} from './util.js';
+import {$, api, fmtTime, fmtSpan, HOUR, phone, touch} from './util.js';
 import {t} from './i18n.js';
 import {prepare} from './charts.js';
 import {elColor} from './passes.js';
 
-const ROW = 17,
+const ROW = touch() ? 28 : 17,
   NAMES = 120,
   AXIS = 14,
   MAX_ROWS = 40;
@@ -28,7 +28,7 @@ export class Timeline {
       $('tlToggle').setAttribute('aria-expanded', String(open));
       localStorage.wsTimeline = open ? '1' : '0';
     };
-    show(localStorage.wsTimeline !== '0');
+    show(phone() ? localStorage.wsTimeline === '1' : localStorage.wsTimeline !== '0');
     $('tlToggle').onclick = () => {
       show($('tlBody').hidden);
       this.load();
@@ -43,7 +43,7 @@ export class Timeline {
       tip.hidden = !b;
       if (!b) return;
       tip.textContent = `${b.p.name}\n${fmtTime(b.p.aos)} – ${fmtTime(b.p.los)} (${fmtSpan(b.p.los - b.p.aos)})\nmax ${b.p.max_el.toFixed(0)}°`;
-      tip.style.left = `${Math.min(e.clientX + 12, innerWidth - 220)}px`;
+      tip.style.left = `${Math.max(4, Math.min(e.clientX + 12, innerWidth - 220))}px`;
       tip.style.top = `${e.clientY - 60}px`;
     };
     this.canvas.onpointerleave = () => ($('tlTip').hidden = true);

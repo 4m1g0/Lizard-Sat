@@ -1,5 +1,5 @@
 // The sky tab: everything that is over the horizon at the time of the page.
-import {$, h} from './util.js';
+import {$, h, touch} from './util.js';
 import {t} from './i18n.js';
 import {look, sunLook, compass} from './orbit.js';
 import {polar} from './charts.js';
@@ -38,7 +38,7 @@ export class Sky {
     );
     this.canvas.onclick = e => {
       const near = this.dots.map(d => [Math.hypot(d.x - e.offsetX, d.y - e.offsetY), d.id]).sort((a, b) => a[0] - b[0])[0];
-      if (near && near[0] < 15) app.select(near[1]);
+      if (near && near[0] < (touch() ? 28 : 15)) app.select(near[1]);
     };
     new ResizeObserver(() => this.draw()).observe(this.canvas);
   }

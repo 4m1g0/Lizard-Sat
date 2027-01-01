@@ -1,12 +1,35 @@
 // The satellite tab: live numbers, orbit, elements, next passes and frequencies of the selected one.
-import {$, h, api, act, toast, copy, age, fmtDateTime, fmtTime, fmtDay, fmtSpan, fmtNum, fmtMHz, zone} from './util.js';
+import * as sat from './globe/lib/satellite/satellite.js';
+import {$, h, api, act, toast, dialog, copy, age, fmtDateTime, fmtTime, fmtDay, fmtSpan, fmtNum, fmtMHz, zone, DAY} from './util.js';
 import {t} from './i18n.js';
 import {look, ground, compass, locator, downlinkAt, uplinkAt, footprintKm} from './orbit.js';
 import {elColor} from './passes.js';
 
+const STEP_DAYS = 3,
+  MAX_DAYS = 31; // what the server accepts in one request
+
+/** Revolution number at ms, counted like the server does (orbit_number of orbit.py). */
+function orbitNumber(e, s, ms) {
+  let rec;
+  try {
+    rec = s.omm && sat.json2satrec(s.omm);
+  } catch {
+    return null;
+  }
+  if (!rec || !Number.isFinite(rec.mdot)) return null;
+  const turn = 2 * Math.PI,
+    u0 = ((e.arg_perigee + e.mean_anomaly) * Math.PI) / 180,
+    since = ms - e.epoch_ms,
+    revs = (u0 + ((rec.mdot + rec.argpdot) * since) / 60000) / turn + e.mean_motion_dot * (since / DAY) ** 2;
+  return e.rev_at_epoch + Math.floor(revs) - Math.floor(u0 / turn);
+}
+
 export class SatPanel {
   data = null;
   next = [];
+  past = [];
+  ahead = 0; // days of passes asked for beyond the configured hours
+  back = STEP_DAYS;
   seq = 0;
 
   constructor(app) {
@@ -21,19 +44,27 @@ export class SatPanel {
     const id = this.app.selected;
     if (this.app.tab !== 'satellites' || (!force && this.data?.id === id && id != null)) return;
     const n = ++this.seq;
+    if (this.data?.id !== id) {
+      this.ahead = 0;
+      this.back = STEP_DAYS;
+    }
     if (id == null) {
       this.data = null;
       this.root.replaceChildren(h('div', {class: 'empty'}, t('Choose a satellite in the list or on the globe.')));
       return;
     }
     try {
-      const [data, passes] = await Promise.all([
+      const now = Math.round(this.app.view.now()),
+        hours = Math.min(MAX_DAYS * 24, this.app.settings.pass_hours + this.ahead * 24);
+      const [data, passes, before] = await Promise.all([
         api(`satellites/${id}`),
-        api(`passes?ids=${id}&from=${Math.round(this.app.view.now())}&hours=${this.app.settings.pass_hours}`),
+        api(`passes?ids=${id}&from=${now}&hours=${hours}`),
+        api(`passes?ids=${id}&from=${now - this.back * DAY}&hours=${this.back * 24}`),
       ]);
       if (n !== this.seq) return;
       this.data = data;
-      this.next = passes.passes.slice(0, 5);
+      this.next = this.ahead ? passes.passes : passes.passes.slice(0, 5);
+      this.past = before.passes.filter(p => p.los < now).reverse();
       this.render();
     } catch (e) {
       if (n === this.seq) this.root.replaceChildren(h('div', {class: 'empty bad'}, e.message));
@@ -104,21 +135,18 @@ export class SatPanel {
           [t('Locator'), live('loc')],
           [t('Sunlight'), live('sun')],
           [t('Footprint diameter'), live('foot')],
+          [t('Orbit number'), live('orbit')],
         ]),
         h('h3', {}, t('Next passes')),
-        this.next.length
-          ? this.next.map(p =>
-              h(
-                'button',
-                {class: 'pass', onclick: () => app.passes.open(p)},
-                h('span', {class: 't'}, fmtTime(p.aos, false)),
-                h('span', {class: 'nm'}, fmtDay(p.aos)),
-                h('span', {class: 'max', style: {color: elColor(p.max_el)}}, `${p.max_el.toFixed(0)}° max`),
-                h('span'),
-                h('span', {class: 'sub'}, `${fmtSpan(p.los - p.aos)} · ${compass(p.aos_az)}→${compass(p.los_az)}`),
-              ),
-            )
-          : h('div', {class: 'muted'}, t('None in the next hours.')),
+        this.next.length ? this.next.map(p => this.pass(p)) : h('div', {class: 'muted'}, t('None in the next hours.')),
+        this.app.settings.pass_hours + this.ahead * 24 < MAX_DAYS * 24 ? this.more(() => (this.ahead += STEP_DAYS)) : null,
+        h(
+          'details',
+          {'data-k': 'past', open: open.past},
+          h('summary', {}, t('Previous passes')),
+          this.past.length ? this.past.map(p => this.pass(p)) : h('div', {class: 'muted'}, t('None.')),
+          this.back < MAX_DAYS ? this.more(() => (this.back = Math.min(MAX_DAYS, this.back + STEP_DAYS))) : null,
+        ),
         h('h3', {}, t('Frequencies')),
         d.transmitters.length ? d.transmitters.map(x => this.transmitter(x)) : h('div', {class: 'muted'}, t('No frequencies known.')),
         this.form(),
@@ -141,9 +169,44 @@ export class SatPanel {
             ? [h('pre', {}, d.tle), h('button', {class: 'btn sq', onclick: () => copy(d.tle)}, t('Copy TLE'))]
             : h('div', {class: 'muted'}, t('The number does not fit in a TLE.')),
         ),
+        h('h3', {}, t('Links')),
+        h(
+          'div',
+          {class: 'row'},
+          [
+            ['SatNOGS', `https://db.satnogs.org/satellite/${Number(d.id)}`],
+            ['CelesTrak', `https://celestrak.org/satcat/table-satcat.php?CATNR=${Number(d.id)}`],
+          ].map(([name, href]) => h('a', {class: 'btn sq link', href, target: '_blank', rel: 'noopener'}, name)),
+        ),
       ),
     );
     this.tick();
+  }
+
+  pass(p) {
+    return h(
+      'button',
+      {class: 'pass', onclick: () => this.app.passes.open(p)},
+      h('span', {class: 't'}, fmtTime(p.aos, false)),
+      h('span', {class: 'nm'}, fmtDay(p.aos)),
+      h('span', {class: 'max', style: {color: elColor(p.max_el)}}, `${p.max_el.toFixed(0)}° max`),
+      h('span'),
+      h('span', {class: 'sub'}, `${fmtSpan(p.los - p.aos)} · ${compass(p.aos_az)}→${compass(p.los_az)}`),
+    );
+  }
+
+  more(change) {
+    return h(
+      'button',
+      {
+        class: 'btn wide more',
+        onclick: () => {
+          change();
+          this.load(true);
+        },
+      },
+      t('Load {n} more days', {n: STEP_DAYS}),
+    );
   }
 
   transmitter(x) {
@@ -165,6 +228,7 @@ export class SatPanel {
         {class: 'row'},
         h('b', {class: 'grow'}, x.description || t('Transmitter')),
         x.alive ? null : h('span', {class: 'tag bad'}, t('inactive')),
+        h('button', {class: 'icon', 'aria-label': t('Edit'), title: t('Edit'), onclick: () => this.edit(x)}, '✎'),
         x.manual
           ? h(
               'button',
@@ -191,38 +255,67 @@ export class SatPanel {
   }
 
   form() {
-    const input = (name, label, type = 'text') => [h('label', {}, t(label)), h('input', {name, type, step: 'any'})];
+    return h('details', {'data-k': 'tx'}, h('summary', {}, t('Add a frequency')), this.txForm(null, () => this.load(true)));
+  }
+
+  /** A copy of the transmitter under the same uid replaces that of the database; deleting it brings the original back. */
+  edit(x) {
+    const d = dialog(
+      t('Edit frequency'),
+      this.txForm(x, () => {
+        d.close();
+        this.load(true);
+      }),
+    );
+  }
+
+  txForm(x, done) {
+    const id = x ? x.sat : this.data.id;
+    const input = (name, label, value, type = 'text') => [
+      h('label', {}, t(label)),
+      h('input', {name, type, step: 'any', 'aria-label': t(label), value: value ?? ''}),
+    ];
+    const check = (name, label, checked) => h('label', {class: 'row wide'}, h('input', {name, type: 'checkbox', checked}), t(label));
+    const inMHz = hz => (hz ? hz / 1e6 : '');
     return h(
-      'details',
-      {'data-k': 'tx'},
-      h('summary', {}, t('Add a frequency')),
-      h(
-        'form',
-        {
-          class: 'form',
-          onsubmit: async ev => {
-            ev.preventDefault();
-            const f = new FormData(ev.target),
-              mhz = k => (f.get(k) ? Math.round(+f.get(k) * 1e6) : null);
-            if (!mhz('down') && !mhz('up')) return toast(t('Write at least one frequency'));
-            if (
-              await act('transmitters', 'POST', {
-                sat: this.data.id,
-                description: f.get('description'),
-                mode: f.get('mode'),
-                downlink: mhz('down'),
-                uplink: mhz('up'),
-              })
-            )
-              this.load(true);
-          },
+      'form',
+      {
+        class: 'form',
+        onsubmit: async ev => {
+          ev.preventDefault();
+          const f = new FormData(ev.target),
+            mhz = k => (f.get(k) ? Math.round(+f.get(k) * 1e6) : null);
+          const body = {
+            sat: id,
+            description: f.get('description'),
+            mode: f.get('mode'),
+            uplink_mode: f.get('uplink_mode'),
+            downlink: mhz('down'),
+            downlink_high: mhz('down_high'),
+            uplink: mhz('up'),
+            uplink_high: mhz('up_high'),
+            baud: +f.get('baud') || null,
+            inverting: f.has('inverting'),
+            alive: f.has('alive'),
+          };
+          if (x) body.uid = x.uid;
+          if (!body.downlink && !body.uplink) return toast(t('Write at least one frequency'));
+          for (const k of ['downlink', 'uplink'])
+            if (body[`${k}_high`] && !(body[k] && body[`${k}_high`] >= body[k])) return toast(t('The upper limit is below the frequency'));
+          if (await act('transmitters', 'POST', body)) done();
         },
-        input('description', 'Description'),
-        input('down', 'Downlink MHz', 'number'),
-        input('up', 'Uplink MHz', 'number'),
-        input('mode', 'Mode'),
-        h('button', {class: 'btn wide'}, t('Add')),
-      ),
+      },
+      input('description', 'Description', x?.description),
+      input('down', 'Downlink MHz', inMHz(x?.downlink), 'number'),
+      input('down_high', 'Downlink up to MHz', inMHz(x?.downlink_high), 'number'),
+      input('up', 'Uplink MHz', inMHz(x?.uplink), 'number'),
+      input('up_high', 'Uplink up to MHz', inMHz(x?.uplink_high), 'number'),
+      input('mode', 'Mode', x?.mode),
+      input('uplink_mode', 'Uplink mode', x?.uplink_mode),
+      input('baud', 'Baud', x?.baud, 'number'),
+      check('inverting', 'Inverting transponder', !!x?.inverting),
+      check('alive', 'Active', x ? x.alive : true),
+      h('button', {class: 'btn wide'}, t(x ? 'Save' : 'Add')),
     );
   }
 
@@ -260,6 +353,7 @@ export class SatPanel {
       speed: g && `${g.speed.toFixed(2)} km/s`,
       sub: g && `${g.lat.toFixed(2)}°, ${g.lon.toFixed(2)}°`,
       loc: g && locator(g.lat, g.lon),
+      orbit: orbitNumber(this.data.elements, s, now),
       sun: g && (g.sunlit ? `☀ ${t('sunlit')}` : `● ${t('in shadow')}`),
       foot: g && `${fmtNum(footprintKm(g.alt))} km`,
     };

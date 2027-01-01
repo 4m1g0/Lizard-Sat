@@ -1,5 +1,5 @@
 // The passes tab: the list by days and the detail of one pass.
-import {$, h, put, api, act, fmtTime, fmtDay, fmtSpan, fmtNum, fmtMHz, fmtShift, dayStart, shiftDays, zone, HOUR, DAY} from './util.js';
+import {$, h, put, api, act, fmtTime, fmtDay, fmtSpan, fmtNum, fmtMHz, fmtShift, dayStart, shiftDays, zone, copy, HOUR, DAY} from './util.js';
 import {t} from './i18n.js';
 import {compass, downlinkAt, uplinkAt, look} from './orbit.js';
 import {polar, lineChart} from './charts.js';
@@ -51,7 +51,7 @@ export class Passes {
           h('button', {class: 'btn sq', 'aria-label': t('Next day'), title: t('Next day'), onclick: () => this.moveDay(1)}, '▶'),
         ),
         h('div', {class: 'row'}, h('label', {}, t('Min. elevation'), this.minEl, '°')),
-        h('div', {class: 'row'}, h('span', {class: 'muted'}, t('Show only:')), check('visible', 'Visible'), check('favourites', 'Favourites'), check('selected', 'Selected only')),
+        h('div', {class: 'row'}, h('span', {class: 'muted'}, t('Show only:')), check('visible', 'Visible'), check('favourites', 'Favourites'), check('selected', 'Selected only'), check('downlink', 'With known downlink')),
         h(
           'div',
           {class: 'row'},
@@ -99,6 +99,7 @@ export class Passes {
   export(format) {
     const q = this.query();
     if (!q) return;
+    if (this.filter.downlink) q.set('ids', [...new Set(this.list.map(p => p.id))].join(',') || '0');
     q.set('format', format);
     location.assign(`api/export?${q}`);
   }
@@ -118,12 +119,32 @@ export class Passes {
         if (n === this.seq) this.rows.replaceChildren(h('div', {class: 'empty bad'}, e.message));
         return;
       }
+    let heard = null;
+    if (this.filter.downlink) {
+      const ids = [...new Set(r.passes.map(p => p.id))];
+      const known = await Promise.all(ids.map(id => this.hasDownlink(id)));
+      heard = new Set(ids.filter((_, i) => known[i]));
+    }
     if (n !== this.seq) return;
-    this.list = r.passes.filter(p => !this.filter.visible || p.visible);
+    this.list = r.passes.filter(p => (!this.filter.visible || p.visible) && (!heard || heard.has(p.id)));
     this.overlaps = new Set(r.conflicts.flat());
     this.truncated = r.truncated;
     this.render();
     this.showNext();
+  }
+
+  hasDownlink(id) {
+    // Asked once for each satellite; a new set of satellites (new frequencies too) starts again.
+    if (this.downlinkOf !== this.app.sats) [this.downlinkOf, this.downlinks] = [this.app.sats, new Map()];
+    if (!this.downlinks.has(id))
+      this.downlinks.set(
+        id,
+        api(`satellites/${id}`).then(
+          s => s.transmitters.some(x => x.alive && x.downlink),
+          () => false,
+        ),
+      );
+    return this.downlinks.get(id);
   }
 
   /** The card on top: only when the list starts now. */
@@ -249,7 +270,12 @@ export class Passes {
       }),
     });
     this.elChart = lineChart({
-      points: data.track.map(x => ({t: x.t, v: x.el})),
+      points: data.track.map(x => ({t: x.t, v: x.el, range: x.range, rate: x.rate})),
+      more: x => {
+        const {down, up} = this.frequencies(),
+          loss = 20 * Math.log10(x.range) + 20 * Math.log10((down || up) / 1e6) + 32.44;
+        return ` · ${fmtNum(x.range)} km · ${x.rate.toFixed(1)} km/s · ${loss.toFixed(0)} dB`;
+      },
       color: '#4cc2ff',
       unit: '°',
       format: v => v.toFixed(0),
@@ -382,6 +408,26 @@ export class Passes {
       h(
         'div',
         {class: 'row'},
+        h(
+          'button',
+          {
+            class: 'btn',
+            onclick: () => {
+              const text = [
+                `${p.name} · ${fmtDay(p.aos)} (${zone()})`,
+                `${t('Rises')} ${fmtTime(p.aos)} ${compass(p.aos_az)}`,
+                `${t('Highest')} ${fmtTime(p.tca)} ${p.max_el.toFixed(0)}° ${compass(p.tca_az)}`,
+                `${t('Sets')} ${fmtTime(p.los)} ${compass(p.los_az)}`,
+                down ? `↓ ${fmtMHz(down)}` : '',
+              ]
+                .filter(Boolean)
+                .join('\n');
+              if (navigator.share) navigator.share({text}).catch(() => {});
+              else copy(text);
+            },
+          },
+          t('Share'),
+        ),
         h('a', {class: 'btn', href: `api/export?format=ics&${range}`, download: ''}, `${t('Calendar')} .ics`),
         h('a', {class: 'btn', href: `api/export?format=csv&${range}`, download: ''}, `${t('Table')} .csv`),
       ),
@@ -408,10 +454,10 @@ export class Passes {
     this.dopplerChart.draw();
   }
 
-  viewPass(pass) {
+  viewPass(pass, reveal = true) {
     if (!this.detail) this.render();
     // The assistant (or another window) points at a pass: show it.
-    if (pass && !(this.detail && this.detail.p.id === pass.id && Math.abs(this.detail.p.tca - pass.tcaMs) < 60000) && this.app.tab === 'passes') {
+    if (reveal && pass && !(this.detail && this.detail.p.id === pass.id && Math.abs(this.detail.p.tca - pass.tcaMs) < 60000) && this.app.tab === 'passes') {
       this.open({id: pass.id, tca: pass.tcaMs});
     }
   }

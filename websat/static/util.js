@@ -2,6 +2,9 @@
 import {t, lang} from './i18n.js';
 
 export const $ = id => document.getElementById(id);
+/** A phone, upright or lying: the side columns are sheets over the globe there (the same query as in app.css). */
+export const phone = () => matchMedia('(max-width: 900px), (max-height: 500px) and (pointer: coarse)').matches;
+export const touch = () => matchMedia('(pointer: coarse)').matches;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const HOUR = 3600e3,
   DAY = 86400e3;
@@ -68,6 +71,16 @@ export function dialog(title, ...kids) {
   document.body.append(d);
   d.showModal();
   return d;
+}
+
+/** Keeps the screen on while the page is seen, if this browser of this device was asked to. */
+let lock = null;
+export async function keepAwake(on = localStorage.wsAwake === '1') {
+  localStorage.wsAwake = on ? '1' : '0';
+  if (!on) {
+    lock?.release();
+    lock = null;
+  } else if (!document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen').catch(() => null);
 }
 
 export function copy(text) {

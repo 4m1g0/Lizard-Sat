@@ -83,7 +83,7 @@ export function polar(canvas, {arcs = [], points = [], sun} = {}) {
 }
 
 /** points [{t, v}]; readout on hover; `marker` draws the present. */
-export function lineChart({points, color, unit, format, time, marker}) {
+export function lineChart({points, color, unit, format, time, marker, more}) {
   const canvas = document.createElement('canvas');
   canvas.className = 'chart';
   canvas.setAttribute('role', 'img');
@@ -142,7 +142,7 @@ export function lineChart({points, color, unit, format, time, marker}) {
       g.beginPath();
       g.arc(x(p.t), y(p.v), 4, 0, 2 * Math.PI);
       g.fill();
-      const text = `${time(p.t)}  ${format(p.v)} ${unit}`,
+      const text = `${time(p.t)}  ${format(p.v)} ${unit}${more ? more(p) : ''}`,
         tw = g.measureText(text).width + 10,
         tx = clamp(x(p.t) - tw / 2, L, w - R - tw);
       g.fillStyle = '#000e';
@@ -152,11 +152,14 @@ export function lineChart({points, color, unit, format, time, marker}) {
       g.fillText(text, tx + 5, h - B - 16);
     }
   };
-  canvas.addEventListener('pointermove', e => {
+  const read = e => {
     hover = e.offsetX;
     draw();
-  });
-  canvas.addEventListener('pointerleave', () => {
+  };
+  canvas.addEventListener('pointermove', read);
+  canvas.addEventListener('pointerdown', read); // a finger has no hover
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return; // what was tapped stays
     hover = null;
     draw();
   });

@@ -1,11 +1,12 @@
 // Choosing a place by clicking on the globe.
-import {$, h} from './util.js';
+import {$, h, phone} from './util.js';
 import {t} from './i18n.js';
 import {locator} from './orbit.js';
 
 /** Asks for a click on the globe; `start` is {lat, lon} or null. `done` receives the place, or null if it was cancelled. */
 export function choosePlace(app, start, done) {
   app.placing?.cancel();
+  if (phone()) app.closeSheets();
   let place = start;
   const where = h('b', {});
   const use = h('button', {class: 'btn pri', onclick: () => end(place)}, t('Use this place'));

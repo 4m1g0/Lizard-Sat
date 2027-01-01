@@ -138,6 +138,10 @@ def test_sources_manual_and_transmitters(tmp_path):
                  "raan": 10, "arg_perigee": 0, "mean_anomaly": 0}
         await send(client, "POST", "/api/manual", json={"elements": given})
         assert app.store.satellites[99002].elements.name == "OBJECT"
+        planned = {"name": "PLANNED", "id": 99003, "perigee_km": 500, "apogee_km": "800", "raan": "123", "arg_perigee": "45", "ltan_hours": ""}
+        await send(client, "POST", "/api/manual", json={"design": planned})
+        e = app.store.satellites[99003].elements
+        assert (e.raan, e.arg_perigee) == (123, 45) and e.eccentricity > 0.02 * 0.5
         await send(client, "POST", "/api/manual", 400, json={"elements": {**given, "eccentricity": 2}})
         await send(client, "POST", "/api/manual", 400, json={"elements": {**given, "mean_motion": "nan"}})
         await send(client, "POST", "/api/manual", 400, json={"text": "rubbish"})

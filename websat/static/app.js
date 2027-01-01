@@ -1,5 +1,5 @@
 // The page: holds what is known of the server and ties the globe, the panels and the time bar to the shared view.
-import {$, h, api, act, toast, clock, age} from './util.js';
+import {$, h, api, act, toast, clock, age, phone, keepAwake} from './util.js';
 import {t, translate} from './i18n.js';
 import {Shared} from './view.js';
 import {Globe, stamp} from './bridge.js';
@@ -55,10 +55,12 @@ class App {
     this.bar = new TimeBar(this);
     this.timeline = new Timeline(this);
     this.controls();
+    keepAwake();
+    document.addEventListener('visibilitychange', () => keepAwake());
     await this.loadState();
     await this.loadSatellites();
     this.view.connect();
-    this.showTab(this.view.view.panel);
+    this.showTab(this.view.view.panel, !phone());
     this.onView(this.view.view, this.view.view, {first: true, mine: true});
     this.passes.load();
     this.timeline.load();
@@ -159,8 +161,8 @@ class App {
         this.sky.draw();
       });
     }
-    if (changed('panel') && !first) this.showPanel(v.panel);
-    if (changed('pass')) this.passes.viewPass(v.pass);
+    if (changed('panel') && !first) this.showPanel(v.panel, !(mine && phone()));
+    if (changed('pass')) this.passes.viewPass(v.pass, !(mine && phone()));
     if (timeChanged) {
       this.bar.show();
       this.passes.timeMoved();
@@ -227,6 +229,7 @@ class App {
     this.view.set({selected: id, pass: this.view.view.pass?.id === id ? this.view.view.pass : null});
   }
   flyTo(id) {
+    if (phone()) this.closeSheets();
     this.select(id);
     this.view.set({camera: 'free'});
     this.globe.call('flyTo', id);
@@ -234,6 +237,7 @@ class App {
 
   /** Puts the whole page on one pass: the globe goes a little before it rises. */
   simulate(p) {
+    if (phone()) this.closeSheets();
     this.view.set({
       selected: p.id,
       pass: {id: p.id, fromMs: p.aos, tcaMs: p.tca, toMs: p.los},
@@ -295,18 +299,18 @@ class App {
     $('clock').title = `${t('Change between UTC and local time')} (${clock.utc ? 'UTC' : t('local')})`;
   }
 
-  showPanel(panel) {
+  showPanel(panel, reveal = true) {
     for (const d of document.querySelectorAll('dialog')) if (panel !== 'sources' && panel !== 'settings') d.close();
     if (panel === 'sources') sourcesDialog(this);
     else if (panel === 'settings') settingsDialog(this);
-    else this.showTab(panel);
+    else this.showTab(panel, reveal);
   }
-  showTab(name) {
+  showTab(name, reveal = true) {
     if (!TABS.includes(name)) return;
     this.tab = name;
     for (const b of document.querySelectorAll('.ptabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
     for (const n of TABS) $('tab-' + n).hidden = n !== name;
-    this.column('right', true);
+    if (reveal) this.column('right', true);
     ({passes: this.passes, satellites: this.satPanel, sky: this.sky})[name].shown();
   }
   openTab(name) {
@@ -316,7 +320,17 @@ class App {
   column(side, open = $(side).hidden) {
     $(side).hidden = !open;
     $(side + 'Btn').setAttribute('aria-pressed', String(open));
-    localStorage['ws' + side] = open ? '1' : '0';
+    // On a phone one sheet at a time, and it is not remembered: the globe is what is seen first.
+    if (!phone()) localStorage['ws' + side] = open ? '1' : '0';
+    else if (open) this.column(side === 'left' ? 'right' : 'left', false);
+  }
+  closeSheets() {
+    this.column('left', false);
+    this.column('right', false);
+  }
+  menu(open) {
+    $('tools').classList.toggle('open', open);
+    $('menuBtn').setAttribute('aria-expanded', String(open));
   }
 
   showLayers() {
@@ -357,7 +371,10 @@ class App {
   controls() {
     $('leftBtn').onclick = () => this.column('left');
     $('rightBtn').onclick = () => this.column('right');
-    for (const side of ['left', 'right']) if (localStorage['ws' + side] === '0') this.column(side, false);
+    for (const side of ['left', 'right']) if (phone() || localStorage['ws' + side] === '0') this.column(side, false);
+    for (const b of document.querySelectorAll('.sheetclose')) b.onclick = () => this.column(b.dataset.side, false);
+    $('menuBtn').onclick = () => this.menu(!$('tools').classList.contains('open'));
+    $('tools').addEventListener('click', () => this.menu(false));
     for (const b of document.querySelectorAll('.ptabs button')) b.onclick = () => this.openTab(b.dataset.tab);
     $('sourcesBtn').onclick = () => sourcesDialog(this);
     $('settingsBtn').onclick = $('stationBtn').onclick = () => settingsDialog(this);
@@ -382,6 +399,7 @@ class App {
     };
     $('noteClose').onclick = () => this.view.set({note: null});
     document.addEventListener('pointerdown', e => {
+      if (!e.target.closest('#tools, #menuBtn')) this.menu(false);
       if (!e.target.closest('#layers, #layersBtn')) {
         $('layers').hidden = true;
         $('layersBtn').setAttribute('aria-expanded', 'false');

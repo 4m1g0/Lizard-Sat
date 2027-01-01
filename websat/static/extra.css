@@ -1,0 +1,72 @@
+/* Styles of the additions. */
+.listtools,
+.listtools .grouptools {
+  flex-wrap: wrap;
+}
+.grouptools {
+  display: contents;
+}
+.listtools .btn {
+  flex: 1 1 auto;
+}
+#left #sort {
+  flex: none;
+  width: auto;
+  max-width: 42%;
+}
+.picklist {
+  max-height: 45vh;
+  max-height: 45dvh;
+  overflow: auto;
+  margin: 6px 0;
+}
+.picklist label {
+  min-height: 28px;
+}
+.form > label.wide {
+  grid-column: 1 / -1;
+}
+a.link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn.more {
+  width: 100%;
+  margin: 4px 0;
+}
+@media (pointer: coarse) {
+  .picklist label,
+  a.link,
+  .form > label.wide {
+    min-height: 40px;
+  }
+}
+@media (pointer: fine) {
+  .listtools {
+    gap: 4px;
+  }
+  .listtools .btn {
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+}
+/* A phone lying down: the sheet scrolls as a whole, so that the list is not squeezed out by what is over it. */
+@media (max-height: 500px) and (pointer: coarse) {
+  #left {
+    overflow-y: auto;
+  }
+  #left > .pad {
+    flex: none;
+  }
+  #left > .list {
+    flex: 1 0 100%;
+  }
+  #left > .sheethead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+  }
+}

@@ -8,7 +8,7 @@ to tune, and show it on the globe of the page.
 Lizard Sat must be running (`websat`). Then, once:
 
 ```bash
-claude mcp add --scope user websat -- /path/to/web-sat/.venv/bin/websat mcp
+claude mcp add --scope user websat -- /path/to/Lizard-Sat/.venv/bin/websat mcp
 ```
 
 Assistants that speak MCP over HTTP can use `http://localhost:8070/mcp` directly. `GET /api/mcp` gives the command with the right path for your

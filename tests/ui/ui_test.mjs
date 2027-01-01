@@ -1,4 +1,4 @@
-// Browser test of the page: starts web-sat, drives google-chrome headless at two sizes and leaves screenshots.
+// Browser test of the page: starts websat, drives google-chrome headless at two sizes and leaves screenshots.
 //   npm i --no-save playwright-core   (anywhere), then
 //   NODE_PATH=<that>/node_modules node tests/ui/ui_test.mjs
 // WEBSAT_TEST_FOLDER keeps the downloaded elements between runs; SHOTS is where the pictures go.
@@ -266,7 +266,7 @@ try {
   await page.locator('#welcome').getByRole('button', {name: 'Saltar'}).click();
   await page.keyboard.press('Escape');
   await page.locator('#robot').click();
-  check('mcp command', /claude mcp add web-sat -- .*websat.* mcp/.test(await page.locator('dialog pre').textContent()));
+  check('mcp command', /claude mcp add websat -- .*websat.* mcp/.test(await page.locator('dialog pre').textContent()));
   await page.keyboard.press('Escape');
 
   // Another window: the view is shared.

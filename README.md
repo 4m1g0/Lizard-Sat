@@ -1,11 +1,11 @@
 # Lizard Sat (web)
 
 Satellite tracker in the browser with a 3D globe, for people who listen to and operate satellites. It has an MCP server, so that an AI assistant can calculate passes and coordinates and
-show simulations on the page. Sister of [Lizard Sat for Android](../Android-sat), with the same globe.
+show simulations on the page. Sister of [Lizard Sat for Android](https://github.com/4m1g0/Lizard-Sat-Android), with the same globe.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e .
-tools/sync_globe.sh                    # once: copies the globe page from ../Android-sat and downloads CesiumJS and satellite.js
+tools/sync_globe.sh                    # once: copies the globe page from ../Lizard-Sat-Android and downloads CesiumJS and satellite.js
 .venv/bin/websat                       # http://localhost:8070/
 .venv/bin/websat --host 0.0.0.0        # remote access: generates a token and prints it in the URL
 ```
@@ -19,12 +19,14 @@ tools/sync_globe.sh                    # once: copies the globe page from ../And
 
 Prefer OMM (JSON) to TLE: catalogue numbers over 99999 do not fit in a TLE, and CelesTrak leaves those satellites out of its TLE files (for example FOSSASAT-2E27, 101140).
 
+On a phone the lists and panels open over the globe with ☰ and ◨, and the other buttons are under ⋮.
+
 ## AI assistants (MCP)
 
 Start `websat` and register it once (the 🤖 button gives the exact command):
 
 ```bash
-claude mcp add --scope user websat -- /path/to/web-sat/.venv/bin/websat mcp
+claude mcp add --scope user websat -- /path/to/Lizard-Sat/.venv/bin/websat mcp
 ```
 
 Then ask, for example: "show me tomorrow's best pass of FOSSASAT-2E22 over Madrid", "when do Madrid and Svalbard see it at the same time?", "where was it yesterday at 14:32:10 UTC, in ECEF?",

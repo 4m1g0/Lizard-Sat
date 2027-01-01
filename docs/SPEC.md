@@ -1,6 +1,6 @@
 # Lizard Sat: contracts
 
-Sister of Lizard Sat for Android (`../Android-sat`), with the same globe page. Python >= 3.10 + aiohttp + numpy + sgp4 server, plain JavaScript page (no framework, no build).
+Sister of Lizard Sat for Android (`../Lizard-Sat-Android`), with the same globe page. Python >= 3.10 + aiohttp + numpy + sgp4 server, plain JavaScript page (no framework, no build).
 Conventions everywhere: times are Unix **milliseconds** UTC (ISO 8601 accepted at the MCP and REST borders), km, km/s, degrees, Hz. Azimuth clockwise from north.
 
 ## Modules
